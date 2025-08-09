@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Dojo Legends — Click to Play</title>
+  <meta name="theme-color" content="#0b1220">
+  <style>
+  :root{--bg:#0b1220;--card:#141c2f;--ink:#e9eefb;--muted:#9eb0d9;--accent:#5dd4ff;--accent2:#72ff9f;--warn:#ffd166}
+  *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(90deg,#0b1220,#0f1a33);position:sticky;top:0;z-index:10}
+  h1{margin:0;font-size:20px;letter-spacing:.4px}#top-stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #top-stats span{background:var(--card);padding:6px 10px;border-radius:10px;border:1px solid #1f2a44}
+  button{background:var(--accent);border:0;color:#00151f;padding:10px 14px;border-radius:12px;font-weight:700}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid #2a385c}button:active{transform:translateY(1px)}
+  nav#tabs{display:flex;gap:6px;padding:8px;position:sticky;top:56px;background:#0f1730;border-bottom:1px solid #1f2a44;z-index:9;overflow:auto}
+  nav#tabs button{flex:1;padding:10px;border-radius:10px;background:#15203a;color:var(--muted);font-weight:600}
+  nav#tabs button.active{background:linear-gradient(180deg,#1a2a4d,#121c33);color:var(--ink);border:1px solid #2a385c}
+  main{padding:12px}.tab{display:none}.tab.active{display:block}
+  .card{background:var(--card);border:1px solid #1f2a44;border-radius:14px;padding:12px;margin:8px 0}
+  .ninja-card{display:flex;align-items:center;justify-content:space-between;gap:10px}.stat{font-size:12px;color:var(--muted)}
+  .badge{padding:2px 8px;border-radius:999px;background:#1a2846;border:1px solid #2a385c;color:#b7c7ee;font-size:12px}
+  .hint{color:var(--muted);font-size:12px;margin:6px 0 10px}.recruit-grid,.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .item{background:var(--card);border:1px solid #1f2a44;border-radius:12px;padding:10px}
+  .item h4{margin:4px 0}.item small{color:var(--muted)}label{display:block;margin:10px 0}input[type=range]{width:100%}
+  footer{padding:16px;color:#9eb0d9;text-align:center}#battle-log p{margin:6px 0}#inventory-list .item{display:flex;align-items:center;justify-content:space-between}
+  .gacha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🥷 Dojo Legends</h1>
+    <div id="top-stats">
+      <span id="player-level">Lv 1</span>
+      <span id="player-coins">💰 0</span>
+      <span id="player-gems">💎 0</span>
+      <span id="player-energy">⚡ 20/20</span>
+      <button id="save-btn" class="ghost">Save</button>
+      <button id="reset-btn" class="ghost">Reset</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="dojo" class="active">Dojo</button>
+    <button data-tab="recruit">Recruit</button>
+    <button data-tab="battle">Battle</button>
+    <button data-tab="quests">Quests</button>
+    <button data-tab="shop">Shop</button>
+    <button data-tab="inventory">Inventory</button>
+    <button data-tab="friends">Friends</button>
+  </nav>
+
+  <main>
+    <section id="dojo" class="tab active">
+      <h2>Your Dojo</h2>
+      <div id="ninjas"></div>
+      <div class="card">
+        <button id="upgrade-dojo">Upgrade Dojo (🔧 +Max Energy, +Rewards)</button>
+      </div>
+      <p class="hint">Tip: Recruit with coins for commons, gems for better odds. Energy regens over time.</p>
+    </section>
+
+    <section id="recruit" class="tab">
+      <h2>Recruit</h2>
+      <div class="card">
+        <div class="gacha">
+          <div>
+            <h4>Coin Recruit</h4>
+            <small>💰 100 • Rates: C 70% / R 25% / E 5%</small>
+            <button id="roll-coin">Roll (100)</button>
+          </div>
+          <div>
+            <h4>Gem Recruit</h4>
+            <small>💎 10 • Rates: C 40% / R 45% / E 15%</small>
+            <button id="roll-gem">Roll (10)</button>
+          </div>
+        </div>
+      </div>
+      <div id="last-pull" class="card"></div>
+    </section>
+
+    <section id="battle" class="tab">
+      <h2>Battle</h2>
+      <div id="battle-setup" class="card">
+        <label>Choose Ninja:
+          <select id="battle-ninja"></select>
+        </label>
+        <label>Rival Power:
+          <input id="rival-power" type="range" min="1" max="120" value="25">
+          <span id="rival-power-val">25</span>
+        </label>
+        <button id="start-battle">Fight! (⚡-2)</button>
+      </div>
+      <div id="battle-log" class="card"></div>
+    </section>
+
+    <section id="quests" class="tab">
+      <h2>Daily Quests</h2>
+      <div id="quest-list"></div>
+      <button id="reset-quests" class="ghost">Reset Quests (debug)</button>
+      <p class="hint">Complete tasks for coins, gems, and XP. Resets every 24h.</p>
+    </section>
+
+    <section id="shop" class="tab">
+      <h2>Shop</h2>
+      <div id="shop-items" class="shop-grid"></div>
+    </section>
+
+    <section id="inventory" class="tab">
+      <h2>Inventory</h2>
+      <div id="inventory-list"></div>
+    </section>
+
+    <section id="friends" class="tab">
+      <h2>Friends (Local Mock)</h2>
+      <div class="card">
+        <p>Enter a friend's code (mock) to simulate an async duel. This is a local-only preview of friend battles.</p>
+        <label>Your Duel Code:
+          <input id="my-code" type="text" readonly>
+        </label>
+        <label>Enter Friend Code:
+          <input id="friend-code" placeholder="e.g. DL-AB12-9X">
+        </label>
+        <button id="send-duel">Send Duel</button>
+      </div>
+      <div id="friend-log" class="card"></div>
+    </section>
+  </main>
+
+  <footer><small>Dojo Legends — click-to-play single-file build. Data saved locally on your device.</small></footer>
+
+  <script>
+  const ELEMENTS=[{key:'fire',label:'🔥 Fire',adv:'shadow',dis:'water'},{key:'ice',label:'❄️ Ice',adv:'water',dis:'fire'},{key:'wind',label:'🌪️ Wind',adv:'ice',dis:'fire'},{key:'water',label:'🌊 Water',adv:'fire',dis:'wind'},{key:'shadow',label:'🌑 Shadow',adv:'wind',dis:'ice'}];
+  const RARITY={C:{label:'Common',color:'#b7c7ee'},R:{label:'Rare',color:'#72ff9f'},E:{label:'Elite',color:'#ffd166'}};
+  const SHOP_ITEMS=[{id:'katana',name:'Katana',type:'weapon',power:5,price:120},{id:'naginata',name:'Naginata',type:'weapon',power:10,price:300},{id:'oni-charm',name:'Oni Charm',type:'charm',power:4,price:160},{id:'hawk-charm',name:'Hawk Charm',type:'charm',power:6,price:260},{id:'dojo-up',name:'Dojo Renovation',type:'upgrade',power:1,price:220}];
+  const DBKEY='dojo_legends_v05_singlefile';
+  const state=load()||{player:{level:1,xp:0,coins:300,gems:20,energy:20,maxEnergy:20,lastTick:Date.now()},ninjas:[],inventory:[],quests:initQuests()};
+  function save(){localStorage.setItem(DBKEY,JSON.stringify(state));toast('Saved!')}function load(){try{return JSON.parse(localStorage.getItem(DBKEY))}catch(e){return null}}function reset(){localStorage.removeItem(DBKEY);location.reload()}function $(s){return document.querySelector(s)}function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}function pick(a){return a[Math.floor(Math.random()*a.length)]}function badge(t,c){return `<span class="badge" style="border-color:${c};color:${c}">${t}</span>`}function now(){return Date.now()}
+  setInterval(()=>{const e=Math.floor((now()-state.player.lastTick)/1e3),g=Math.floor(e/180);if(g>0){state.player.lastTick=now();state.player.energy=Math.min(state.player.maxEnergy,state.player.energy+g);renderTop();save()}},5e3);
+  function initQuests(){return{dayStamp:new Date().toDateString(),tasks:[{id:'fight3',text:'Win 3 battles',goal:3,progress:0,reward:{coins:150,gems:3}},{id:'recruit1',text:'Recruit 1 ninja',goal:1,progress:0,reward:{coins:100}},{id:'equip2',text:'Equip 2 items',goal:2,progress:0,reward:{gems:2}}]}}function ensureQuests(){state.quests.dayStamp!==new Date().toDateString()&&(state.quests=initQuests())}function progressQuest(id,a=1){ensureQuests();const t=state.quests.tasks.find(t=>t.id===id);t&&(t.progress=Math.min(t.goal,(t.progress||0)+a))}
+  const NAMES=['Aiko','Ren','Kato','Yuna','Rin','Daichi','Mei','Hana','Kira','Jiro','Sora','Akira','Mika','Kenji','Noa'];
+  function rollRarity(k){const p='gem'===k?{C:.4,R:.45,E:.15}:{C:.7,R:.25,E:.05},r=Math.random();return r<p.E?'E':r<p.E+p.R?'R':'C'}
+  function makeNinja(r){const e=pick(ELEMENTS).key,b={atk:rnd(5,9),def:rnd(3,7),hp:rnd(22,34)};return'R'===r&&(b.atk+=2,b.def+=1,b.hp+=4),'E'===r&&(b.atk+=4,b.def+=2,b.hp+=8),{id:'N'+now()+rnd(0,999),name:pick(NAMES),element:e,level:1,xp:0,rarity:r,...b}}
+  function doRoll(k){if('gem'===k){if(state.player.gems<10)return toast('Not enough gems.'),0;state.player.gems-=10}else{if(state.player.coins<100)return toast('Not enough coins.'),0;state.player.coins-=100}const r=rollRarity(k),n=makeNinja(r);state.ninjas.push(n),progressQuest('recruit1',1),save(),render(),$('#last-pull').innerHTML=`<p>Pulled: <strong>${n.name}</strong> ${badge(RARITY[r].label,RARITY[r].color)} (${ELEMENTS.find(e=>e.key===n.element).label})</p>`}
+  function buildRival(p){const e=pick(ELEMENTS).key;return{name:'Rival Dojo',element:e,atk:6+Math.floor(.7*p),def:3+Math.floor(.35*p),hp:25+Math.floor(1.15*p)}}
+  function totalStats(n){const w=state.inventory.find(i=>i.equipped===n.id&&'weapon'===i.type),c=state.inventory.find(i=>i.equipped===n.id&&'charm'===i.type);return{atk:n.atk+(w?.power||0)+(c?.power||0),def:n.def+(c?.power||0),hp:n.hp+3*n.level}}
+  function elemInfo(k){return ELEMENTS.find(e=>e.key===k)}
+  function startBattle(){if(state.player.energy<2)return toast('Not enough energy.'),0;const id=$('#battle-ninja').value,rp=parseInt($('#rival-power').value,10),n=state.ninjas.find(n=>n.id===id);if(!n)return toast('Pick a ninja.'),0;state.player.energy-=2;let r=buildRival(rp);if(Math.random()<.5){const my=elemInfo(n.element);r.element=my.dis}let A=totalStats(n);A.element=n.element,A.name=n.name;let B={...r};const ia=elemInfo(A.element),ib=elemInfo(B.element);let a=A.atk,b=B.atk;ia.adv===ib.key&&(a+=4),ia.dis===ib.key&&(a-=3),ib.adv===ia.key&&(b+=4),ib.dis===ia.key&&(b-=3);let log=[],round=1,hpA=A.hp,hpB=B.hp;for(log.push(`You send ${A.name} (${ia.label}). Rival element is ${ib.label}.`);hpA>0&&hpB>0&&round<40;){const ca=Math.random()<.15,ma=Math.random()<.08,cb=Math.random()<.12,mb=Math.random()<.08,hitA=ma?0:Math.max(1,Math.floor(a+rnd(-2,3)-B.def/3)*(ca?1.5:1));if(hpB-=hitA,log.push(`R${round} You hit for ${hitA}${ca?' (crit)':''}${ma?' (miss)':''}. Rival HP ${Math.max(0,hpB)}`),hpB<=0)break;const hitB=mb?0:Math.max(1,Math.floor(b+rnd(-2,2)-A.def/3)*(cb?1.5:1));hpA-=hitB,log.push(`R${round} Rival hits for ${hitB}${cb?' (crit)':''}${mb?' (miss)':''}. Your HP ${Math.max(0,hpA)}`),round++}if(hpB<=0&&hpA>0){const coins=40+Math.floor(1.6*rp),xp=12+Math.floor(.6*rp);for(state.player.coins+=coins,state.player.xp+=xp;state.player.xp>=50+50*state.player.level;)state.player.xp-=50+50*state.player.level,state.player.level++,toast('Level up!');progressQuest('fight3',1),$('#battle-log').innerHTML='<p>🏆 Victory!</p><p>+'+coins+' coins, +'+xp+' XP.</p><p>'+log.join('</p><p>')+'</p>'}else $('#battle-log').innerHTML='<p>❌ Defeat.</p><p>'+log.join('</p><p>')+'</p>';renderTop(),save()}
+  function renderShop(){const g=$('#shop-items');g.innerHTML='',SHOP_ITEMS.forEach(it=>{const c=document.createElement('div');c.className='item',c.innerHTML=`<h4>${it.name}</h4><small>${it.type} • +${it.power}</small><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span>💰 ${it.price}</span><button>Buy</button></div>`,c.querySelector('button').onclick=()=>{if(state.player.coins<it.price)return toast('Not enough coins.'),0;state.player.coins-=it.price,state.inventory.push({...it,ownedId:'I'+Date.now()+rnd(0,999)}),render(),save(),toast(\`Bought ${it.name}\`)};g.appendChild(c)})}
+  function equipItemFlow(it){if(0===state.ninjas.length)return toast('Recruit a ninja first.'),0;const names=state.ninjas.map((n,i)=>`${i+1}. ${n.name}`).join('\\n'),idx=prompt(\`Equip ${it.name} to:\\n${names}\\n\\nEnter number:\`),num=parseInt(idx,10);num&&!(num<1||num>state.ninjas.length)&&(it.equipped=state.ninjas[num-1].id,render(),save(),toast('Equipped.'))}
+  function renderInventory(){const b=$('#inventory-list');if(b.innerHTML='',0===state.inventory.length)return void(b.innerHTML=`<div class="item"><small>No items yet.</small></div>`);state.inventory.forEach(it=>{const r=document.createElement('div');r.className='item',r.innerHTML=`<div><strong>${it.name}</strong> <small>• ${it.type} • +${it.power}</small></div><div>${it.equipped?'<span class="badge">Equipped</span>':'<button class="ghost">Equip</button>'}</div>`;const btn=r.querySelector('button');btn&&(btn.onclick=()=>equipItemFlow(it)),b.appendChild(r)})}
+  function renderDojo(){const b=$('#ninjas');if(b.innerHTML='',0===state.ninjas.length)return void(b.innerHTML=`<div class="card"><p>No ninjas yet. Recruit some!</p></div>`);state.ninjas.forEach(n=>{const el=ELEMENTS.find(e=>e.key===n.element),r=RARITY[n.rarity],t={atk:n.atk+(state.inventory.find(i=>i.equipped===n.id&&'weapon'===i.type)?.power||0)+(state.inventory.find(i=>i.equipped===n.id&&'charm'===i.type)?.power||0),def:n.def+(state.inventory.find(i=>i.equipped===n.id&&'charm'===i.type)?.power||0),hp:n.hp+3*n.level},card=document.createElement('div');card.className='card ninja-card',card.innerHTML=`<div><div><strong>${n.name}</strong> ${badge(el.label,'#b7c7ee')} ${badge(r.label,r.color)}</div><div class="stat">Lv ${n.level} • ATK ${t.atk} • DEF ${t.def} • HP ${t.hp}</div></div><div><button class="ghost" data-id="${n.id}">Details</button></div>`,card.querySelector('button').onclick=()=>alert(`${n.name}\\nElement: ${el.label}\\nRarity: ${r.label}`),b.appendChild(card)})}
+  function upgradeDojo(){const c=200+50*state.player.level;if(state.player.coins<c)return toast('Not enough coins.'),0;state.player.coins-=c,state.player.maxEnergy+=5,renderTop(),save(),toast('Dojo upgraded!')}
+  function genMyCode(){const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ',a=L[rnd(0,25)]+L[rnd(0,25)],b=L[rnd(0,25)];return`DL-${a}${rnd(10,99)}-${b}${L[rnd(0,25)]}`}function setupFriends(){const code=localStorage.getItem('dl_code')||genMyCode();localStorage.setItem('dl_code',code),$('#my-code').value=code,$('#send-duel').onclick=()=>{const f=$('#friend-code').value.trim();if(!f)return toast('Enter a code.'),0;const win=Math.random()<.55,coins=win?120:40,msg=win?`You defeated ${f}! +${coins} coins.`:`You lost to ${f}. +${coins} coins for trying.`;state.player.coins+=coins,$('#friend-log').innerHTML=`<p>${msg}</p>`,save(),renderTop()}}function renderRecruit(){$('#last-pull').innerHTML='',$('#roll-coin').onclick=()=>doRoll('coin'),$('#roll-gem').onclick=()=>doRoll('gem')}function renderBattleSetup(){const s=$('#battle-ninja');s.innerHTML='',state.ninjas.forEach(n=>{const t={atk:n.atk+(state.inventory.find(i=>i.equipped===n.id&&'weapon'===i.type)?.power||0)+(state.inventory.find(i=>i.equipped===n.id&&'charm'===i.type)?.power||0)},o=document.createElement('option');o.value=n.id,o.textContent=`${n.name} (ATK ${t.atk})`,s.appendChild(o)});const rp=$('#rival-power'),rv=$('#rival-power-val');rp.oninput=()=>rv.textContent=rp.value,rv.textContent=rp.value,$('#start-battle').onclick=startBattle}
+  function renderQuests(){ensureQuests();const b=$('#quest-list');b.innerHTML='',state.quests.tasks.forEach(t=>{const d=t.progress>=t.goal,r=document.createElement('div');r.className='item',r.innerHTML=`<div><strong>${t.text}</strong><div class="stat">${t.progress}/${t.goal}</div></div><div>${d?'<button>Claim</button>':'<span class="badge">Unfinished</span>'}</div>`;const btn=r.querySelector('button');btn&&(btn.onclick=()=>{if(!d)return; t.reward.coins&&(state.player.coins+=t.reward.coins);t.reward.gems&&(state.player.gems+=t.reward.gems);t.progress=-999,render(),save(),toast('Reward claimed!')});b.appendChild(r)}),$('#reset-quests').onclick=()=>{state.quests=initQuests(),render(),save()}}
+  function renderTop(){$('#player-level').textContent=`Lv ${state.player.level}`,$('#player-coins').textContent=`💰 ${state.player.coins}`,$('#player-gems').textContent=`💎 ${state.player.gems}`,$('#player-energy').textContent=`⚡ ${state.player.energy}/${state.player.maxEnergy}`}
+  function wireTabs(){const t=[...document.querySelectorAll('#tabs button')];t.forEach(b=>b.addEventListener('click',()=>{t.forEach(x=>x.classList.remove('active')),b.classList.add('active');const tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(s=>s.classList.remove('active')),document.getElementById(tab).classList.add('active'),render()}))}
+  function toast(m){const e=document.createElement('div');e.textContent=m,e.style.position='fixed',e.style.bottom='16px',e.style.left='50%',e.style.transform='translateX(-50%)',e.style.background='#121c33',e.style.border='1px solid #2a385c',e.style.padding='10px 14px',e.style.borderRadius='12px',e.style.zIndex=9999,document.body.appendChild(e),setTimeout(()=>e.remove(),1400)}
+  document.addEventListener('DOMContentLoaded',()=>{wireTabs(),$('#save-btn').onclick=save,$('#reset-btn').onclick=()=>{confirm('Reset all progress?')&&reset()},$('#upgrade-dojo').onclick=upgradeDojo,render(),renderRecruit(),renderBattleSetup(),renderShop(),renderInventory(),renderQuests(),setupFriends(),renderTop()});
+  function render(){renderTop(),renderDojo(),renderInventory(),renderShop(),renderQuests()}
+  </script>
+</body>
+</html>
